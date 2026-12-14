@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+const RECIPIENT_EMAIL = "preethidurgaprasad@gmail.com";
 const WEB3FORMS_ACCESS_KEY =
   import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "90f376fe-9b52-4317-adc1-8166f7370b7f";
 
@@ -27,6 +28,34 @@ const Mail = ({ isMaximized }) => {
     setNotification(content);
     setNotify(true);
     toastTimer.current = setTimeout(() => setNotify(false), 3500);
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(RECIPIENT_EMAIL);
+      showToast(
+        <>
+          <span style={{ color: "#4caf50" }}>&#10003;</span> Email copied!
+        </>
+      );
+    } catch {
+      showToast(
+        <>
+          <span style={{ color: "#e05555" }}>&#10006;</span> Copy failed
+        </>
+      );
+    }
+  };
+
+  const handleOpenMailClient = () => {
+    const input = form.current;
+    const subject = input?.subject?.value?.trim() || "";
+    const message = input?.message?.value?.trim() || "";
+    const params = new URLSearchParams();
+    if (subject) params.set("subject", subject);
+    if (message) params.set("body", message);
+    const query = params.toString();
+    window.location.href = `mailto:${RECIPIENT_EMAIL}${query ? `?${query}` : ""}`;
   };
 
   const submitHandler = async (e) => {
@@ -109,6 +138,13 @@ const Mail = ({ isMaximized }) => {
     color: "var(--color-text-dark)",
   };
 
+  const btnStyle = {
+    background: "var(--color-btn-face)",
+    color: "var(--color-text-light)",
+    border: "1px solid var(--color-border-dark)",
+    cursor: "default",
+  };
+
   return (
     <div
       className="h-full"
@@ -139,24 +175,33 @@ const Mail = ({ isMaximized }) => {
 
         {/* To */}
         <div className="m-[2px] p-[10px] flex gap-2 text-[16px] items-center" style={fieldStyle}>
-          <label htmlFor="receiver" style={{ color: "#888", minWidth: 60 }}>To:</label>
+          <label htmlFor="receiver" style={{ color: "#888", minWidth: 72 }}>To:</label>
           <input
             id="receiver"
             type="text"
             readOnly
-            value="preethidurgaprasad@gmail.com"
+            value={RECIPIENT_EMAIL}
             className="border-none shadow-none bg-transparent outline-none p-1 w-full"
             style={{ color: "var(--color-text-dark)" }}
           />
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="px-2.5 py-0.5 text-xs shrink-0"
+            style={btnStyle}
+          >
+            Copy
+          </button>
         </div>
 
-        {/* From */}
+        {/* Reply-To */}
         <div className="m-[2px] p-[10px] flex gap-2 text-[16px] items-center" style={fieldStyle}>
-          <label htmlFor="email" style={{ color: "#888", minWidth: 60 }}>From:</label>
+          <label htmlFor="email" style={{ color: "#888", minWidth: 72 }}>Reply-To:</label>
           <input
             id="email"
             name="email"
             type="email"
+            placeholder="your@email.com"
             required
             className="border-none shadow-none bg-transparent outline-none p-1 w-full"
             style={{ color: "var(--color-text-dark)" }}
@@ -165,7 +210,7 @@ const Mail = ({ isMaximized }) => {
 
         {/* Subject */}
         <div className="m-[2px] p-[10px] flex gap-2 text-[16px] items-center" style={fieldStyle}>
-          <label htmlFor="subject" style={{ color: "#888", minWidth: 60 }}>Subject:</label>
+          <label htmlFor="subject" style={{ color: "#888", minWidth: 72 }}>Subject:</label>
           <input
             id="subject"
             name="subject"
@@ -191,19 +236,22 @@ const Mail = ({ isMaximized }) => {
           }}
         />
 
-        <div className="flex justify-center m-2 p-2">
+        <div className="flex flex-wrap justify-center gap-3 m-2 p-2">
           <button
             type="submit"
             disabled={isLoading}
             className="flex justify-center items-center gap-2 px-6 py-1.5 text-sm disabled:opacity-60"
-            style={{
-              background: "var(--color-btn-face)",
-              color: "var(--color-text-light)",
-              border: "1px solid var(--color-border-dark)",
-              cursor: "default",
-            }}
+            style={btnStyle}
           >
             {isLoading ? "Sending…" : "Send"}
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenMailClient}
+            className="flex justify-center items-center gap-2 px-4 py-1.5 text-sm"
+            style={btnStyle}
+          >
+            Open in Email App
           </button>
         </div>
       </form>
