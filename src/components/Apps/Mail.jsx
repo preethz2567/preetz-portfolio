@@ -25,6 +25,23 @@ const Mail = ({ isMaximized }) => {
     toastTimer.current = setTimeout(() => setNotify(false), 3500);
   };
 
+  const getValidatedFields = () => {
+    const input = form.current;
+    const subject = input.subject.value.trim();
+    const message = input.message.value.trim();
+
+    if (!subject || !message) {
+      showToast(
+        <>
+          <span style={{ color: "#e05555" }}>&#10006;</span> Please fill in subject and message
+        </>
+      );
+      return null;
+    }
+
+    return { subject, message };
+  };
+
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(RECIPIENT_EMAIL);
@@ -42,28 +59,35 @@ const Mail = ({ isMaximized }) => {
     }
   };
 
+  // Opens Gmail web compose directly in a new tab (avoids Windows mailto handler prompt)
   const submitHandler = (e) => {
     e.preventDefault();
-    const input = form.current;
-    const subject = input.subject.value.trim();
-    const message = input.message.value.trim();
+    const fields = getValidatedFields();
+    if (!fields) return;
 
-    if (!subject || !message) {
-      showToast(
-        <>
-          <span style={{ color: "#e05555" }}>&#10006;</span> Please fill in subject and message
-        </>
-      );
-      return;
-    }
-
-    const mailtoUrl = `mailto:${RECIPIENT_EMAIL}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(message)}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+      RECIPIENT_EMAIL
+    )}&su=${encodeURIComponent(fields.subject)}&body=${encodeURIComponent(fields.message)}`;
 
     showToast(
       <>
-        <span style={{ color: "#4caf50" }}>&#10003;</span> Opening your email app…
+        <span style={{ color: "#4caf50" }}>&#10003;</span> Opening Gmail…
+      </>
+    );
+    window.open(gmailUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const handleOpenMailClient = () => {
+    const fields = getValidatedFields();
+    if (!fields) return;
+
+    const mailtoUrl = `mailto:${RECIPIENT_EMAIL}?subject=${encodeURIComponent(
+      fields.subject
+    )}&body=${encodeURIComponent(fields.message)}`;
+
+    showToast(
+      <>
+        <span style={{ color: "#4caf50" }}>&#10003;</span> Opening email app…
       </>
     );
     window.location.href = mailtoUrl;
@@ -159,13 +183,21 @@ const Mail = ({ isMaximized }) => {
           }}
         />
 
-        <div className="flex justify-center m-2 p-2">
+        <div className="flex flex-wrap justify-center gap-3 m-2 p-2">
           <button
             type="submit"
-            className="flex justify-center items-center gap-2 px-6 py-1.5 text-sm"
+            className="flex justify-center items-center gap-2 px-5 py-1.5 text-sm"
             style={btnStyle}
           >
-            Send via Email App
+            Send via Gmail
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenMailClient}
+            className="flex justify-center items-center gap-2 px-4 py-1.5 text-sm"
+            style={btnStyle}
+          >
+            Other Email App
           </button>
         </div>
       </form>
