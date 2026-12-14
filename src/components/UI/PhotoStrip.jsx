@@ -1,8 +1,12 @@
 import React from "react";
 import "./PhotoStrip.css";
+import { projects } from "../../content/projects";
 
+const projectImagePaths = new Set(projects.map((project) => project.imagePath));
 const rawImages = import.meta.glob('/public/assets/images/*.{jpg,jpeg,png}', { eager: true });
-const allImages = Object.keys(rawImages).map(path => path.replace('/public', ''));
+const allImages = Object.keys(rawImages)
+  .map(path => path.replace('/public', ''))
+  .filter(path => !projectImagePaths.has(path));
 
 const shuffle = (array) => {
   let currentIndex = array.length,  randomIndex;

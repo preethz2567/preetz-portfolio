@@ -1,51 +1,99 @@
-import React, { useRef, useState } from "react";
-import emailjs from "@emailjs/browser";
+import React, { useEffect, useRef, useState } from "react";
+
+const WEB3FORMS_ACCESS_KEY =
+  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "90f376fe-9b52-4317-adc1-8166f7370b7f";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Mail = ({ isMaximized }) => {
-  const form = useRef();
+  const form = useRef(null);
+  const toastTimer = useRef(null);
   const [notify, setNotify] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [notification, setNotification] = useState(<></>);
+  const [notification, setNotification] = useState(null);
 
-  const submitHandler = (e) => {
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) {
+        clearTimeout(toastTimer.current);
+      }
+    };
+  }, []);
+
+  const showToast = (content) => {
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current);
+    }
+    setNotification(content);
+    setNotify(true);
+    toastTimer.current = setTimeout(() => setNotify(false), 3500);
+  };
+
+  const submitHandler = async (e) => {
     e.preventDefault();
     const input = form.current;
+    const email = input.email.value.trim();
+    const subject = input.subject.value.trim();
+    const message = input.message.value.trim();
 
-    if (
-      !input.email.value.includes("@") ||
-      !input.email.value.includes(".com")
-    ) {
-      setNotification(
+    if (!EMAIL_REGEX.test(email)) {
+      showToast(
         <>
           <span style={{ color: "#e05555" }}>&#10006;</span> Invalid Email
         </>
       );
-      setNotify(true);
-      setTimeout(() => setNotify(false), 3000);
+      return;
+    }
+
+    if (!subject || !message) {
+      showToast(
+        <>
+          <span style={{ color: "#e05555" }}>&#10006;</span> Please fill in all fields
+        </>
+      );
       return;
     }
 
     setIsLoading(true);
-    const serviceId = "service_7isvhjm";
-    const templateId = "template_jsxd2sx";
-    const publicKey = "ns-YLmw0akeeK0kZU";
-
-    emailjs
-      .sendForm(serviceId, templateId, input, publicKey)
-      .then(() => {
-        setIsLoading(false);
-        setNotification(
-          <>
-            <span style={{ color: "#4caf50" }}>&#10003;</span> Mail Sent Successfully!
-          </>
-        );
-        setNotify(true);
-        setTimeout(() => setNotify(false), 3000);
-        form.current.reset();
-      })
-      .catch((error) => {
-        console.log(error.text);
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          from_name: "Portfolio Contact",
+          email,
+          replyto: email,
+          subject,
+          message,
+          botcheck: "",
+        }),
       });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data?.message || "Failed to send mail");
+      }
+
+      showToast(
+        <>
+          <span style={{ color: "#4caf50" }}>&#10003;</span> Mail Sent Successfully!
+        </>
+      );
+      form.current.reset();
+    } catch (error) {
+      showToast(
+        <>
+          <span style={{ color: "#e05555" }}>&#10006;</span>{" "}
+          {error?.message || "Failed to send mail. Please try again."}
+        </>
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const fieldStyle = {
@@ -65,9 +113,10 @@ const Mail = ({ isMaximized }) => {
         }`}
         onSubmit={submitHandler}
         ref={form}
+        noValidate
       >
         {/* Notification toast */}
-        <div className="w-full flex justify-end">
+        <div className="w-full flex justify-end pointer-events-none">
           <span
             className={`absolute m-3 px-4 py-2 text-sm transition-opacity ${
               notify ? "opacity-100" : "opacity-0"
@@ -100,7 +149,7 @@ const Mail = ({ isMaximized }) => {
           <input
             id="email"
             name="email"
-            type="text"
+            type="email"
             required
             className="border-none shadow-none bg-transparent outline-none p-1 w-full"
             style={{ color: "var(--color-text-dark)" }}
