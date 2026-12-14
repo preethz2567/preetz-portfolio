@@ -55,6 +55,9 @@ const Mail = ({ isMaximized }) => {
     }
 
     setIsLoading(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
@@ -62,14 +65,14 @@ const Mail = ({ isMaximized }) => {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
+        signal: controller.signal,
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
           from_name: "Portfolio Contact",
           email,
-          replyto: email,
           subject,
           message,
-          botcheck: "",
+          botcheck: false,
         }),
       });
 
@@ -85,13 +88,17 @@ const Mail = ({ isMaximized }) => {
       );
       form.current.reset();
     } catch (error) {
+      const msg =
+        error?.name === "AbortError"
+          ? "Request timed out. Please try again."
+          : error?.message || "Failed to send mail. Please try again.";
       showToast(
         <>
-          <span style={{ color: "#e05555" }}>&#10006;</span>{" "}
-          {error?.message || "Failed to send mail. Please try again."}
+          <span style={{ color: "#e05555" }}>&#10006;</span> {msg}
         </>
       );
     } finally {
+      clearTimeout(timeoutId);
       setIsLoading(false);
     }
   };
